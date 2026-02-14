@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 _project_queues: dict[str, asyncio.Queue] = {}
 # project_id -> dict of collected stage results
 _project_results: dict[str, dict] = {}
+# project_id -> original build prompt (needed for refinement)
+_project_prompts: dict[str, str] = {}
 
 # Shared resources initialised at startup
 _llm_client: LLMClient | None = None
@@ -67,6 +69,10 @@ class BuildRequest(BaseModel):
     prompt: str
 
 
+class RefineRequest(BaseModel):
+    prompt: str
+
+
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
@@ -79,6 +85,7 @@ async def start_build(req: BuildRequest):
     queue: asyncio.Queue[PipelineEvent | None] = asyncio.Queue()
     _project_queues[project_id] = queue
     _project_results[project_id] = {}
+    _project_prompts[project_id] = req.prompt
 
     asyncio.create_task(_run_pipeline(project_id, req.prompt, queue))
     return {"project_id": project_id}
@@ -149,3 +156,55 @@ async def download_project(project_id: str):
         media_type="application/zip",
         headers={"Content-Disposition": f"attachment; filename={project_id}.zip"},
     )
+
+
+@app.post("/api/projects/{project_id}/refine")
+async def refine(project_id: str, req: RefineRequest):
+    """Accept a refinement prompt, re-run the pipeline with updated constraints."""
+    original_prompt = _project_prompts.get(project_id)
+    if original_prompt is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    queue: asyncio.Queue[PipelineEvent | None] = asyncio.Queue()
+    _project_queues[project_id] = queue
+    _project_results[project_id] = {}
+
+    asyncio.create_task(
+        _run_refine_pipeline(project_id, original_prompt, req.prompt, queue)
+    )
+    return {"project_id": project_id}
+
+
+async def _run_refine_pipeline(
+    project_id: str,
+    original_prompt: str,
+    refinement_prompt: str,
+    queue: asyncio.Queue,
+) -> None:
+    """Execute the orchestrator refinement and push events onto the project's queue."""
+    orchestrator = Orchestrator(_llm_client, _parts_db)
+    results: dict[str, dict] = {}
+
+    try:
+        async for event in orchestrator.refine(
+            original_prompt, refinement_prompt, project_id
+        ):
+            await queue.put(event)
+            if (
+                event.status == "completed"
+                and event.data is not None
+                and event.stage != "complete"
+            ):
+                results[event.stage] = event.data
+    except Exception as e:
+        logger.exception("Refine pipeline failed unexpectedly")
+        await queue.put(
+            PipelineEvent(stage="pipeline", status="error", error=str(e))
+        )
+    finally:
+        _project_results[project_id] = results
+        try:
+            await _project_store.save_project(project_id, results)
+        except Exception:
+            logger.exception("Failed to save refined project %s", project_id)
+        await queue.put(None)

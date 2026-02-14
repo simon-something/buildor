@@ -62,6 +62,28 @@ export function useBuild() {
     }
   }, [])
 
+  const startRefine = useCallback(async (refinementPrompt: string) => {
+    if (!result?.project_id) return
+
+    setIsBuilding(true)
+    setError(null)
+    setStages(STAGES.map(s => ({ stage: s, label: STAGE_LABELS[s], status: 'pending' })))
+
+    try {
+      const response = await fetch(`/api/projects/${result.project_id}/refine`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: refinementPrompt }),
+      })
+      if (!response.ok) throw new Error(`Refine failed: ${response.statusText}`)
+      const { project_id } = await response.json()
+      setSseUrl(`/api/build/${project_id}/stream`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unknown error')
+      setIsBuilding(false)
+    }
+  }, [result?.project_id])
+
   const handleComplete = useCallback(() => {
     setIsBuilding(false)
     setSseUrl(null)
@@ -75,6 +97,6 @@ export function useBuild() {
 
   return {
     stages, result, isBuilding, error, sseUrl,
-    startBuild, handleStageEvent, handleComplete, handleError,
+    startBuild, startRefine, handleStageEvent, handleComplete, handleError,
   }
 }
