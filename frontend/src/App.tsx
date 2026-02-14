@@ -1,5 +1,6 @@
 import PromptInput from './components/PromptInput'
 import ProgressBar from './components/ProgressBar'
+import ResultTabs from './components/ResultTabs'
 import { useBuild } from './hooks/useBuild'
 import { useSSE } from './hooks/useSSE'
 
@@ -19,7 +20,7 @@ export default function App() {
         <PromptInput onSubmit={startBuild} isBuilding={isBuilding} />
         {error && <div className="mt-4 rounded-lg border border-red-800 bg-red-950 p-3 text-sm text-red-300">{error}</div>}
         <ProgressBar stages={stages} isVisible={isBuilding || !!result} />
-        {/* TODO: ResultTabs go here (Tasks 16-20) */}
+        {result && <ResultTabs result={result} />}
       </main>
     </div>
   )
