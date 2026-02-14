@@ -6,7 +6,7 @@ test('renders app title', () => {
   expect(screen.getByText('Buildor')).toBeInTheDocument()
 })
 
-test('renders tagline', () => {
+test('renders prompt input', () => {
   render(<App />)
-  expect(screen.getByText('Describe hardware, get a buildable prototype.')).toBeInTheDocument()
+  expect(screen.getByPlaceholderText(/describe what you want/i)).toBeInTheDocument()
 })
