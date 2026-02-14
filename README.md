@@ -32,7 +32,7 @@ Progress streams to the UI in real-time via SSE. After a build completes, you ca
 ```bash
 cd backend
 uv sync
-BUILDOR_OPENROUTER_API_KEY=your-key-here uv run uvicorn app.main:app --reload
+OPENROUTER_API_KEY=your-key-here uv run uvicorn app.main:app --reload
 ```
 
 The API starts at `http://localhost:8000`. On first launch it initializes a SQLite database with 329 curated components.
@@ -49,12 +49,12 @@ Opens at `http://localhost:5173`.
 
 ## Configuration
 
-All settings use the `BUILDOR_` env prefix:
+The API key is read directly from `OPENROUTER_API_KEY`. Other settings use the `BUILDOR_` prefix:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `BUILDOR_OPENROUTER_API_KEY` | (required) | Your OpenRouter API key |
-| `BUILDOR_OPENROUTER_MODEL` | `anthropic/claude-sonnet-4-20250514` | LLM model to use |
+| `OPENROUTER_API_KEY` | (required) | Your OpenRouter API key |
+| `BUILDOR_OPENROUTER_MODEL` | `anthropic/claude-opus-4.6` | LLM model to use |
 | `BUILDOR_OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | API base URL |
 | `BUILDOR_DATABASE_PATH` | `data/parts.db` | SQLite database location |
 | `BUILDOR_PROJECTS_PATH` | `data/projects` | Project output directory |

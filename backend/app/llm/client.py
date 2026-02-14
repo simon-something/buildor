@@ -12,7 +12,7 @@ class LLMClient:
     def __init__(
         self,
         api_key: str,
-        model: str = "anthropic/claude-sonnet-4-20250514",
+        model: str = "anthropic/claude-opus-4.6",
         base_url: str = "https://openrouter.ai/api/v1",
     ):
         self.api_key = api_key

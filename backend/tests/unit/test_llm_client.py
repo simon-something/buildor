@@ -6,7 +6,7 @@ from app.llm.client import LLMClient
 
 @pytest.fixture
 def client():
-    return LLMClient(api_key="test-key", model="anthropic/claude-sonnet-4-20250514")
+    return LLMClient(api_key="test-key", model="anthropic/claude-opus-4.6")
 
 
 class TestParseJson:
