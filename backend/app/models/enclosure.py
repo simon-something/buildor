@@ -13,6 +13,7 @@ class EnclosureDesign(BaseModel):
     stl_path: str = ""
     step_path: str = ""
     gltf_path: str = ""
+    stl_data: bytes | None = None
     dimensions_mm: list[float] = []  # [x, y, z]
     wall_thickness_mm: float = 2.0
     component_positions: list[ComponentPosition] = []
